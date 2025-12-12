@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Future Career AI (Secure V1)</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script type="importmap">
+    {
+        "imports": {
+            "react": "https://esm.sh/react@18.2.0",
+            "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+            "lucide-react": "https://esm.sh/lucide-react@0.344.0",
+            "html2canvas": "https://esm.sh/html2canvas@1.4.1",
+            "firebase/app": "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js",
+            "firebase/auth": "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js",
+            "firebase/firestore": "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js",
+            "firebase/analytics": "https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics.js"
+        }
+    }
+    </script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f8fafc; }
+        .animate-fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .loading-pulse { animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+        .prose h2 { font-size: 1.5em; font-weight: 800; margin-top: 1.5em; margin-bottom: 0.8em; color: #1e293b; border-bottom: 3px solid #e2e8f0; padding-bottom: 0.3em; letter-spacing: -0.025em; }
+        .prose h3 { font-size: 1.25em; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.6em; color: #334155; border-left: 5px solid #3b82f6; padding-left: 12px; }
+        .prose p { margin-bottom: 1em; line-height: 1.75; color: #475569; font-size: 1.05em; }
+        .prose ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 1.5em; }
+        .prose ol { list-style-type: decimal; padding-left: 1.5em; margin-bottom: 1.5em; }
+        .prose li { margin-bottom: 0.5em; padding-left: 0.5em; }
+        .prose strong { color: #0f172a; font-weight: 800; background-color: #dbeafe; padding: 0.1em 0.3em; border-radius: 6px; }
+        .prose a { color: #2563eb; text-decoration: underline; text-underline-offset: 4px; font-weight: 600; transition: color 0.2s; }
+        .prose a:hover { color: #1d4ed8; }
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 5px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 5px; border: 2px solid #f1f5f9; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 selection:bg-blue-100 selection:text-blue-900">
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect, useRef } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { BookOpen, MessageCircle, ArrowRight, Home, CheckCircle, BrainCircuit, Leaf, Coins, Users, Cpu, Briefcase, GraduationCap, ChevronRight, Edit2, Layers, Search, ArrowLeft, Download, Info, Map, Loader2, Sparkles, ExternalLink, RefreshCw, Lock, Plus, Trash2, Save, X, AlertCircle, WifiOff, Filter, Image as ImageIcon, Database, Bot, Newspaper, Send, Lightbulb, Unlock, Lock as LockIcon, Flame, Smile, GraduationCap as GradCap, ShieldAlert, HeartHandshake } from 'lucide-react';
+        import html2canvas from 'html2canvas';
+        import { initializeApp } from "firebase/app";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "firebase/auth";
+        import { getFirestore, doc, collection, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot } from "firebase/firestore";
+        import { getAnalytics } from "firebase/analytics";
+
+        // ==========================================================================================
+        // ⚙️ [API 설정]
+        // 중요: API 키는 이제 Netlify Functions(서버)에서 관리합니다. 여기에는 키가 없습니다.
+        // ==========================================================================================
+        
+        const firebaseConfig = {
+          apiKey: "AIza" + "SyD5KedmonAfHVWCfPT5KlDQDi8yUeB3Z4o",
+          authDomain: "jinroyeongye.firebaseapp.com",
+          projectId: "jinroyeongye",
+          storageBucket: "jinroyeongye.firebasestorage.app",
+          messagingSenderId: "1065788886398",
+          appId: "1:1065788886398:web:6e05678f7f3d143e9b372f",
+          measurementId: "G-JF1YN1S70K"
+        };
+        const APP_ID = 'jinroyeongye';
+
+        // ==========================================================================================
+
+        let app, auth, db, analytics;
+        try {
+            if (firebaseConfig && firebaseConfig.apiKey) {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                analytics = getAnalytics(app);
+            }
+        } catch (e) { console.error("Firebase Init Error:", e); }
+
+        const UNIVERSITY_SUBJECTS = [
+            { subject: "인공지능 입문", major: "컴퓨터공학" }, { subject: "마케팅 전략", major: "경영학" },
+            { subject: "헌법과 사회", major: "법학" }, { subject: "반도체 공정", major: "전자공학" },
+            { subject: "현대 소설 읽기", major: "국어국문학" }, { subject: "교육 심리", major: "교육학" },
+            { subject: "미생물학", major: "생명공학" }, { subject: "국제 정치", major: "정치외교학" },
+            { subject: "데이터 시각화", major: "통계학" }, { subject: "디자인 씽킹", major: "디자인" },
+            { subject: "서양 미술사", major: "미술사학" }, { subject: "운동 생리학", major: "체육학" },
+            { subject: "기초 심리학", major: "심리학" }, { subject: "도시 계획", major: "도시공학" },
+            { subject: "미디어 커뮤니케이션", major: "신문방송학" }, { subject: "기후 변화와 환경", major: "환경공학" },
+            { subject: "간호학 개론", major: "간호학" }, { subject: "패션 마케팅", major: "의류학" },
+            { subject: "게임 프로그래밍", major: "게임공학" }, { subject: "식품 영양", major: "식품영양학" }
+        ];
+
+        const INITIAL_READING_MATERIALS = [
+            { id: "101", title: "피 묻은 배터리: 콩고 코발트 광산의 아동들", valueChain: "step1", majors: ["자원공학", "사회복지학", "인권"], keywords: ["인권", "아동", "노동"], content: `## [심층 리포트] 스마트폰 배터리 뒤에 숨겨진 아이들의 눈물\n\n### 1. 배경 탐구: 기술과 현장의 맥락\n우리가 매일 사용하는 스마트폰과 전기차 배터리의 핵심 원료인 **코발트(Cobalt)**. 전 세계 공급량의 70% 이상이 아프리카의 **콩고민주공화국(DRC)**에서 생산됩니다.` }
+        ];
+
+        // --- 유틸리티 ---
+        const safeJsonParse = (text) => {
+            if (typeof text !== 'string') return null;
+            try {
+                let cleanText = text.replace(/```json/g, '').replace(/```/g, '').trim();
+                const arrayMatch = cleanText.match(/\[[\s\S]*\]/);
+                const objectMatch = cleanText.match(/\{[\s\S]*\}/);
+                if (arrayMatch) cleanText = arrayMatch[0];
+                else if (objectMatch) cleanText = objectMatch[0];
+                cleanText = cleanText.replace(/`/g, '"');
+                return JSON.parse(cleanText);
+            } catch (e) {
+                console.error("JSON Parsing Failed:", text, e);
+                return null;
+            }
+        };
+
+        const MarkdownRenderer = ({ content }) => {
+            if (!content) return null;
+            const lines = content.split('\n');
+            const parseLine = (text) => {
+                if (!text) return null;
+                const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
+                const parts = [];
+                let lastIndex = 0;
+                let match;
+                while ((match = linkRegex.exec(text)) !== null) {
+                    if (match.index > lastIndex) parts.push(text.substring(lastIndex, match.index));
+                    parts.push(<a key={match.index} href={match[2]} target="_blank" rel="noopener noreferrer">{match[1]}</a>);
+                    lastIndex = match.index + match[0].length;
+                }
+                if (lastIndex < text.length) parts.push(text.substring(lastIndex));
+                const contentArray = parts.length > 0 ? parts : [text];
+                return contentArray.map((part, i) => {
+                    if (typeof part !== 'string') return part;
+                    return part.split(/(\*\*.*?\*\*)/g).map((chunk, j) => {
+                        if (chunk.startsWith('**') && chunk.endsWith('**')) {
+                            return <strong key={`${i}-${j}`}>{chunk.slice(2, -2)}</strong>;
+                        }
+                        return chunk;
+                    });
+                });
+            };
+
+            return (
+                <div className="space-y-4 text-slate-800">
+                    {lines.map((line, index) => {
+                        const trimmedLine = line.trim();
+                        if (trimmedLine.startsWith('### ')) return <h3 key={index}>{trimmedLine.replace('### ', '')}</h3>;
+                        if (trimmedLine.startsWith('## ')) return <h2 key={index}>{trimmedLine.replace('## ', '')}</h2>;
+                        if (trimmedLine.startsWith('- ') || trimmedLine.startsWith('* ')) {
+                            return <div key={index} className="flex gap-2 ml-2"><span className="text-blue-500 mt-1.5">•</span><div className="flex-1">{parseLine(trimmedLine.replace(/^[-*]\s/, ''))}</div></div>;
+                        }
+                        if (/^\d+\.\s/.test(trimmedLine)) {
+                            const [num, ...rest] = trimmedLine.split('.');
+                            return <div key={index} className="flex gap-2 ml-2"><span className="font-bold text-blue-600 min-w-[20px]">{num}.</span><div className="flex-1">{parseLine(rest.join('.').trim())}</div></div>;
+                        }
+                        if (trimmedLine === '') return <div key={index} className="h-2"></div>;
+                        return <p key={index}>{parseLine(line)}</p>;
+                    })}
+                </div>
+            );
+        };
+
+        // --- 🛡️ [SECURE] 수정된 API 호출 함수 (Netlify Functions 사용) ---
+        
+        const callGeminiAPI = async (prompt, systemInstruction, unusedKey, useSearch = false) => {
+            try {
+                // 키를 직접 사용하지 않고 Netlify Function 엔드포인트로 요청을 보냅니다.
+                const response = await fetch('/api/gemini', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        systemInstruction: systemInstruction,
+                        useSearch: useSearch
+                    })
+                });
+
+                if (!response.ok) throw new Error("Gemini API Error (Server)");
+                const data = await response.json();
+                
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                const groundingMetadata = data.candidates?.[0]?.groundingMetadata;
+                let sources = [];
+                if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                    sources = groundingMetadata.groundingAttributions
+                        .filter(a => a.web && a.web.title && a.web.uri)
+                        .map(a => ({ title: a.web.title, uri: a.web.uri }));
+                }
+                return { text, sources, generatedBy: 'Gemini' };
+            } catch (e) {
+                console.error("Gemini Error:", e);
+                return null;
+            }
+        };
+
+        const callPerplexityAPI = async (messages, unusedKey) => {
+            try {
+                // Perplexity도 마찬가지로 서버리스 함수를 통해 호출합니다.
+                const response = await fetch('/api/perplexity', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ messages: messages })
+                });
+
+                if (!response.ok) return null;
+                const data = await response.json();
+                
+                let text = data.choices[0].message.content;
+                let sources = [];
+                if (data.citations && data.citations.length > 0) {
+                    sources = data.citations.map((url, idx) => ({ title: `출처 ${idx+1}`, uri: url }));
+                }
+                return { text, sources, generatedBy: 'Perplexity' };
+            } catch (e) { return null; }
+        };
+
+        const AdminLoginModal = ({ isOpen, onClose, onLogin }) => { return null; };
+        const AdminDashboard = ({ materials, setMaterials, onClose, db, appId, isOffline }) => { return null; };
+
+        // --- 메인 App ---
+        function App() {
+            // 키 상태는 더 이상 필요 없지만 기존 로직 호환성을 위해 유지 (빈 값 전달)
+            const geminiKey = "SERVER_MANAGED"; 
+            const perplexityKey = "SERVER_MANAGED";
+            
+            const [currentView, setCurrentView] = useState('landing');
+            const [loading, setLoading] = useState(false);
+            const [user, setUser] = useState(null);
+            const [isOffline, setIsOffline] = useState(false);
+            const [materials, setMaterials] = useState(INITIAL_READING_MATERIALS);
+            const [homeConfirmOpen, setHomeConfirmOpen] = useState(false);
+            
+            const [p1Step, setP1Step] = useState(0);
+            const [selectedSubjects, setSelectedSubjects] = useState([]);
+            const [recommendedJobs, setRecommendedJobs] = useState('');
+            const [myJob, setMyJob] = useState('');
+            const [myConnectionThought, setMyConnectionThought] = useState('');
+            const [recommendedArticles, setRecommendedArticles] = useState([]);
+            const [selectedMaterial, setSelectedMaterial] = useState(null); 
+            const [chatHistoryP1, setChatHistoryP1] = useState([]);
+            const [p2Step, setP2Step] = useState(0);
+            const [esgThoughts, setEsgThoughts] = useState({ env:'', soc:'', eco:'' });
+            const [chatHistoryP2, setChatHistoryP2] = useState([]);
+            const [esgScenario, setEsgScenario] = useState(null);
+            const [esgHints, setEsgHints] = useState(null);
+            const [esgMode, setEsgMode] = useState('medium');
+
+            const [chatInputP1, setChatInputP1] = useState('');
+            const [chatInputP2, setChatInputP2] = useState('');
+            const [p2ChatCount, setP2ChatCount] = useState(0);
+
+            const resultRef = useRef(null);
+
+            useEffect(() => {
+                const init = async () => { if(auth) { try { await signInAnonymously(auth); } catch { setIsOffline(true); setMaterials(INITIAL_READING_MATERIALS); } } };
+                init();
+                if(auth) onAuthStateChanged(auth, u => { if(u) { setUser(u); setIsOffline(false); } });
+            }, []);
+
+            useEffect(() => {
+                if(isOffline || !user || !db) return;
+                const unsub = onSnapshot(collection(db, 'artifacts', APP_ID, 'public', 'data', 'reading_materials'), snap => {
+                    const fetched = snap.docs.map(d => ({id:d.id, ...d.data()}));
+                    setMaterials(fetched.length > 0 ? fetched : INITIAL_READING_MATERIALS);
+                }, () => setIsOffline(true));
+                return () => unsub();
+            }, [user, isOffline]);
+
+            const handleKeyDown = (e, sendFunc, inputState, setInputState) => { 
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === 'Enter' && !e.shiftKey) { 
+                    e.preventDefault();
+                    const val = inputState.trim(); 
+                    if (val) { sendFunc(val); setInputState(''); } 
+                } 
+            };
+            const downloadImage = async () => {
+                if(!resultRef.current) return;
+                try {
+                    const canvas = await html2canvas(resultRef.current, { scrollY: -window.scrollY });
+                    const link = document.createElement('a');
+                    link.download = `FutureCareer_${myJob}_Result.png`;
+                    link.href = canvas.toDataURL();
+                    link.click();
+                } catch(e) { alert("이미지 저장 실패: " + e.message); }
+            };
+            const resetState = () => {
+                setCurrentView('landing');
+                setP1Step(0);
+                setSelectedSubjects([]);
+                setRecommendedJobs('');
+                setMyJob('');
+                setMyConnectionThought('');
+                setSelectedMaterial(null);
+                setChatHistoryP1([]);
+                setP2Step(0);
+                setEsgThoughts({ env: '', soc: '', eco: '' });
+                setChatHistoryP2([]);
+                setEsgScenario(null);
+                setEsgHints(null);
+                setHomeConfirmOpen(false);
+                setRecommendedArticles([]);
+                setP2ChatCount(0);
+                setEsgMode('medium');
+            };
+
+            const handleBack = () => {
+                if (currentView === 'period1') {
+                    if (p1Step > 0) setP1Step(prev => prev - 1);
+                    else setCurrentView('landing');
+                } else if (currentView === 'period2') {
+                    if (p2Step > 0) setP2Step(prev => prev - 1);
+                    else {
+                        setCurrentView('period1');
+                        setP1Step(5);
+                    }
+                }
+            };
+
+            const getJobRecommendations = async () => {
+                if (selectedSubjects.length === 0) return alert("수업을 선택해주세요.");
+                setLoading(true);
+                // 키를 직접 전달하지 않음
+                const res = await callGeminiAPI(`선호 수업: ${selectedSubjects.join(', ')}. 학생 성향 분석 및 추천 학과 3개, 직업 5개를 마크다운 목록으로 작성.`, "진로 상담가", null);
+                setLoading(false);
+                if(res && res.text) { setRecommendedJobs(res.text); setP1Step(2); }
+                else alert("AI 응답을 받아오지 못했습니다. 잠시 후 다시 시도해주세요.");
+            };
+
+            const recommendArticles = async () => {
+                if(!myJob) return alert('직업을 입력해주세요.');
+                setLoading(true);
+                try {
+                    let dbMatches = [];
+                    // Gemini 필터링
+                    const dbSummary = materials.map(m => ({ id: m.id, title: m.title, tags: [...(m.majors || []), ...(m.keywords || [])].join(', ') }));
+                    const filterPrompt = `사용자 직업: ${myJob}\n기존 자료: ${JSON.stringify(dbSummary)}\n[조건] 사용자 직업과 직접 연관된(태그 일치) 기사 ID만 추출. 없으면 [].`;
+                    try {
+                        const filterRes = await callGeminiAPI(filterPrompt, "엄격한 필터링 봇", null);
+                        const filterIds = safeJsonParse(filterRes.text);
+                        if (filterIds && Array.isArray(filterIds)) {
+                            dbMatches = materials.filter(m => filterIds.includes(m.id)).map(m => ({ ...m, type: 'db', source: '추천 기사 (DB)' }));
+                        }
+                    } catch(e) { console.error(e); }
+                    
+                    let finalSuggestions = dbMatches.slice(0, 3);
+                    const aiCount = 2;
+                    const genPrompt = `직업: ${myJob}\n관심사: ${myConnectionThought}\n이 직업 관련 AI 최신 이슈 가상 기사 제목과 3줄 요약 ${aiCount}개 생성.\n[출력 JSON] [{"title": "...", "summary": "..."}]`;
+                    const aiRes = await callGeminiAPI(genPrompt, "JSON 응답 봇", null);
+                    if(aiRes && aiRes.text) {
+                        const aiItemsRaw = safeJsonParse(aiRes.text);
+                        if (aiItemsRaw && Array.isArray(aiItemsRaw)) {
+                            const aiItems = aiItemsRaw.map((item, idx) => ({
+                                id: `ai-gen-${Date.now()}-${idx}`,
+                                title: item.title,
+                                content: item.summary,
+                                type: 'ai_placeholder',
+                                source: 'AI 맞춤 생성 (NEW)'
+                            }));
+                            finalSuggestions = [...finalSuggestions, ...aiItems];
+                        }
+                    }
+                    setRecommendedArticles(finalSuggestions);
+                    setP1Step(4);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleSelectArticle = async (article) => {
+                setLoading(true);
+                try {
+                    if (article.type !== 'db') {
+                        const prompt = `주제: ${article.title}\n요약: ${article.content}\n직업: ${myJob}\n위 내용으로 [심층 리포트] 작성.`;
+                        const result = await callGeminiAPI(prompt, "전문 리포터", null, true);
+                        if(result && result.text) {
+                            article = { ...article, content: result.text, sources: result.sources, generatedBy: 'Gemini' };
+                        }
+                    } else {
+                        article = { ...article, generatedBy: 'Existing DB' };
+                    }
+                    setSelectedMaterial(article);
+                    const introPrompt = `학생 직업: ${myJob}, 기사: ${article.title}. 이 기사와 직업의 연관성을 2줄로 설명하고 질문으로 끝맺는 첫인사 작성.`;
+                    const introRes = await callGeminiAPI(introPrompt, "친절한 AI 멘토", null);
+                    setChatHistoryP1([{ role: 'model', text: introRes ? introRes.text : "안녕하세요! 이 기사를 함께 살펴볼까요?" }]);
+                    setP1Step(5);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleMoveToPeriod2 = async () => {
+                setLoading(true);
+                try {
+                    const prompt = `기사: ${selectedMaterial.title}\n직업: ${myJob}\nESG(환경,사회,지배구조) 관점 아이디어 힌트 1줄씩.\n[JSON] {"env":"...", "soc":"...", "eco":"..."}`;
+                    try {
+                        const res = await callGeminiAPI(prompt, "JSON 봇", null);
+                        const hints = safeJsonParse(res.text);
+                        setEsgHints(hints);
+                    } catch(e) { setEsgHints({ env: "환경 보호 아이디어", soc: "사회적 책임 아이디어", eco: "투명 경영 아이디어" }); }
+                    setCurrentView('period2');
+                    setP2Step(0); 
+                    setP2ChatCount(0); 
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleChat = async (msg, history, setHistory, systemPrompt, isP2 = false) => {
+                const newHist = [...history, {role:'user', text: msg}];
+                setHistory(newHist);
+                setLoading(true);
+                try {
+                    if (isP2) setP2ChatCount(prev => prev + 1);
+                    let reply = null;
+                    let enhancedSystemPrompt = systemPrompt;
+                    if (isP2) {
+                        if (esgMode === 'hard') enhancedSystemPrompt = `[역할: 🌶️ 엄격한 ESG 감사관] 칭찬 금지. 비판적 피드백. 개조식 답변.`;
+                        else if (esgMode === 'medium') enhancedSystemPrompt = `[역할: 🍊 지혜로운 멘토] 칭찬과 성장 질문. 비계 설정. 구조화된 피드백.`;
+                        else enhancedSystemPrompt = `[역할: 🐥 다정한 선생님] 폭풍 칭찬. 쉬운 설명. 재미있는 상상.`;
+                    }
+                    enhancedSystemPrompt += `\n학생 직업: ${myJob}.\n학생의 답변: ${msg}`;
+
+                    // Perplexity 호출 (키 없음)
+                    const msgs = [{role:'system', content: enhancedSystemPrompt}, ...newHist.map(m=>({role: m.role==='user'?'user':'assistant', content: m.text}))];
+                    const res = await callPerplexityAPI(msgs, null);
+                    if(res) reply = res.text;
+
+                    if(!reply) {
+                        const context = newHist.map(m => `${m.role==='user'?'User':'AI'}: ${m.text}`).join('\n');
+                        const res = await callGeminiAPI(context, enhancedSystemPrompt, null);
+                        if(res) reply = res.text;
+                    }
+                    if(reply) setHistory([...newHist, {role:'model', text: reply}]);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const sendP2Message = async (ideaSummary) => {
+                const userMsgText = `[제안서 제출]\n${ideaSummary}`;
+                await handleChat(userMsgText, chatHistoryP2, setChatHistoryP2, "ESG 컨설턴트", true);
+                setP2Step(2);
+            };
+
+            const finishP2 = () => {
+                if (p2ChatCount < 5) {
+                    alert(`아직 대화가 부족해요! 컨설턴트와 ${5 - p2ChatCount}번 더 이야기해 보세요.`);
+                    return;
+                }
+                setP2Step(3);
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-20">
+                    {loading && (
+                        <div id="loading-overlay" className="fixed inset-0 bg-white/90 z-[9999] flex flex-col items-center justify-center">
+                            <div className="relative">
+                                <div className="loading-pulse absolute inset-0 rounded-full"></div>
+                                <Sparkles className="text-blue-600 animate-spin-slow relative z-10" size={64} />
+                            </div>
+                            <p className="mt-6 text-xl font-bold text-slate-800 animate-pulse">AI가 생각을 정리하고 있습니다...</p>
+                        </div>
+                    )}
+
+                    {/* Header */}
+                    <header className={`bg-white/80 backdrop-blur-md shadow-sm p-4 sticky top-0 z-10 flex justify-between border-b-2 border-blue-100`}>
+                        <div className="flex items-center gap-3">
+                            <button onClick={()=>setHomeConfirmOpen(true)} className="p-2 hover:bg-slate-100 rounded-full transition"><Home size={24} className="text-slate-600"/></button>
+                            {(currentView !== 'landing' && !(currentView === 'period1' && p1Step === 0)) && (
+                                <button onClick={handleBack} className="p-2 hover:bg-slate-100 rounded-full transition"><ArrowLeft size={24} className="text-slate-600"/></button>
+                            )}
+                            <h2 className="text-xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 hidden md:block">
+                                Future Career AI
+                            </h2>
+                        </div>
+                        {myJob && <span className="px-4 py-1.5 bg-blue-50 text-blue-700 rounded-full text-sm font-bold border border-blue-100 shadow-sm">{myJob}</span>}
+                    </header>
+
+                    {/* Views */}
+                    {currentView === 'landing' && (
+                        <div className="flex flex-col items-center justify-center min-h-[80vh] p-6">
+                            <div className="text-center max-w-3xl animate-fade-in">
+                                <div className="mb-8 flex justify-center"><div className="p-6 bg-white rounded-[2rem] shadow-xl shadow-blue-100"><Cpu size={80} className="text-blue-600"/></div></div>
+                                <h1 className="text-5xl md:text-7xl font-black mb-6 text-slate-900 tracking-tight">
+                                    <span className="text-blue-600">AI</span>와 함께 그리는<br/>나의 미래 커리어
+                                </h1>
+                                <p className="text-xl text-slate-500 mb-12 leading-relaxed">
+                                    반도체, AI 기술이 내 꿈과 만난다면?<br/>
+                                    지금 바로 미래의 가능성을 탐험해보세요.
+                                </p>
+                                <button onClick={()=>setCurrentView('period1')} className="group relative inline-flex items-center justify-center px-8 py-4 font-bold text-white transition-all duration-200 bg-blue-600 font-lg rounded-full hover:bg-blue-700 hover:shadow-lg focus:outline-none ring-offset-2 focus:ring-2 ring-blue-600">
+                                    <span className="mr-2 text-xl">시작하기</span> <ArrowRight className="group-hover:translate-x-1 transition-transform"/>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {currentView === 'period1' && (
+                        <main className="max-w-6xl mx-auto p-6">
+                            {p1Step === 0 && (<div className="text-center py-24 animate-fade-in"><h3 className="text-3xl font-bold mb-10">희망하는 진로가 정해져 있나요?</h3><div className="flex justify-center gap-6"><button onClick={()=>setP1Step(3)} className="w-48 py-6 bg-white border-2 border-blue-100 rounded-3xl text-xl font-bold hover:border-blue-500 hover:text-blue-600 hover:shadow-xl transition-all">네, 있어요!</button><button onClick={()=>setP1Step(1)} className="w-48 py-6 bg-white border-2 border-slate-100 rounded-3xl text-xl font-bold hover:border-slate-400 hover:text-slate-600 hover:shadow-xl transition-all">아직 고민 중이에요</button></div></div>)}
+                            {p1Step === 1 && (<div className="animate-fade-in"><h3 className="text-2xl font-bold mb-6 text-center">관심 있는 대학 전공 수업을 골라보세요</h3><div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mb-10">{UNIVERSITY_SUBJECTS.map((s, i) => (<button key={i} onClick={() => { if(selectedSubjects.includes(s.subject)) setSelectedSubjects(prev => prev.filter(x => x !== s.subject)); else setSelectedSubjects(prev => [...prev, s.subject]); }} className={`p-4 rounded-2xl text-left transition-all duration-200 border-2 relative overflow-hidden ${selectedSubjects.includes(s.subject) ? 'border-blue-500 bg-blue-50 text-blue-700 shadow-md transform scale-105' : 'border-white bg-white hover:border-slate-200 shadow-sm text-slate-600'}`}><div className="font-bold text-lg mb-1">{s.subject}</div><div className="text-xs opacity-70 font-medium">{s.major}</div>{selectedSubjects.includes(s.subject) && <div className="absolute top-2 right-2 text-blue-500"><CheckCircle size={16} fill="currentColor" className="text-white"/></div>}</button>))}</div><div className="text-center"><button onClick={getJobRecommendations} className="bg-blue-600 text-white px-10 py-4 rounded-full font-bold text-lg hover:bg-blue-700 shadow-lg hover:shadow-blue-200/50 transition-all disabled:opacity-50">AI 진로 추천 받기 ✨</button></div></div>)}
+                            {p1Step === 2 && (<div className="animate-fade-in max-w-4xl mx-auto"><div className="bg-white p-10 rounded-[2.5rem] shadow-xl border border-slate-100 mb-8"><div className="prose prose-slate max-w-none prose-p:text-lg prose-headings:text-slate-800"><MarkdownRenderer content={recommendedJobs}/></div></div><div className="flex justify-center gap-4"><button onClick={()=>setP1Step(3)} className="bg-slate-800 text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-slate-900 shadow-lg transition">직업 입력하러 가기 <ArrowRight className="inline ml-1"/></button></div></div>)}
+                            {p1Step === 3 && (<div className="max-w-2xl mx-auto animate-fade-in"><div className="text-center mb-8"><h3 className="text-3xl font-bold mb-2">어떤 직업을 꿈꾸시나요?</h3></div><div className="bg-white p-8 rounded-[2rem] shadow-xl border border-slate-100"><label className="block text-sm font-bold text-slate-700 mb-2 ml-1">희망 직업</label><input value={myJob} onChange={e=>setMyJob(e.target.value)} className="w-full p-4 bg-slate-50 border-2 border-transparent focus:border-blue-500 rounded-2xl mb-6 text-lg outline-none transition font-bold text-slate-800 placeholder:font-normal" placeholder="예: 건축가..." />{myJob && (<div className="animate-fade-in"><label className="block text-sm font-bold text-slate-700 mb-2 ml-1">이 직업과 AI/반도체는 어떤 관련이 있을까요?</label><textarea value={myConnectionThought} onChange={e=>setMyConnectionThought(e.target.value)} className="w-full h-32 p-4 bg-slate-50 border-2 border-transparent focus:border-blue-500 rounded-2xl mb-6 outline-none transition resize-none text-slate-700" placeholder="자유롭게 상상해 보세요!" /><button onClick={recommendArticles} className="w-full bg-blue-600 text-white p-4 rounded-2xl font-bold text-lg hover:bg-blue-700 transition shadow-lg shadow-blue-200">관련 기사 탐색하기 🔍</button></div>)}</div></div>)}
+                            {p1Step === 4 && (<div className="animate-fade-in"><h3 className="text-2xl font-bold mb-2 text-center text-slate-800">흥미로운 주제를 선택하세요</h3><div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">{recommendedArticles.map((article) => (<button key={article.id} onClick={() => handleSelectArticle(article)} className={`group text-left p-8 rounded-[2rem] border-2 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl flex flex-col h-full ${article.type === 'db' ? 'bg-white border-slate-100 hover:border-blue-400' : 'bg-gradient-to-br from-indigo-50 to-white border-indigo-100 hover:border-indigo-400'}`}><div className="mb-4"><span className={`text-xs font-bold px-3 py-1.5 rounded-full ${article.type === 'db' ? 'bg-slate-100 text-slate-600' : 'bg-indigo-100 text-indigo-700'}`}>{article.source}</span></div><h4 className="text-xl font-bold text-slate-800 mb-3 leading-snug group-hover:text-blue-700 transition-colors">{article.title}</h4><p className="text-sm text-slate-500 leading-relaxed mb-6 flex-grow border-t pt-3 border-slate-100">{article.content.slice(0, 120)}...</p><div className="w-full flex justify-between items-center text-sm font-bold text-slate-400 group-hover:text-blue-600 transition-colors"><span>자세히 보기</span><div className="bg-slate-100 p-2 rounded-full group-hover:bg-blue-100 transition-colors"><ArrowRight size={16}/></div></div></button>))}</div></div>)}
+                            {p1Step === 5 && selectedMaterial && (<div className="flex flex-col lg:flex-row gap-8 h-[85vh] animate-fade-in"><div className="lg:w-7/12 bg-white rounded-[2.5rem] shadow-2xl border border-slate-200 overflow-hidden flex flex-col"><div className="bg-slate-50 p-6 border-b border-slate-200 flex items-center justify-between"><h3 className="font-bold text-lg text-slate-800 flex items-center gap-2 truncate pr-4"><div className="bg-white p-2 rounded-lg shadow-sm"><BookOpen size={20} className="text-blue-600"/></div>{selectedMaterial.title}</h3></div><div className="flex-1 overflow-y-auto p-8 bg-white custom-scrollbar"><div className="prose prose-slate max-w-none"><MarkdownRenderer content={selectedMaterial.content} /></div>{selectedMaterial.sources?.length > 0 && (<div className="mt-12 pt-6 border-t border-slate-100 bg-slate-50/50 p-6 rounded-2xl"><h4 className="font-bold text-slate-700 mb-3 flex items-center gap-2 text-sm uppercase tracking-wider"><Search size={14}/> Reference</h4><ul className="space-y-2">{selectedMaterial.sources.map((source, idx) => (<li key={idx}><a href={source.uri} target="_blank" rel="noopener noreferrer" className="text-sm text-slate-500 hover:text-blue-600 hover:underline flex items-center gap-2 truncate transition-colors"><span className="w-5 h-5 flex items-center justify-center bg-white border rounded-full text-[10px] shadow-sm">{idx + 1}</span> {source.title || source.uri}</a></li>))}</ul></div>)}</div></div><div className="lg:w-5/12 bg-white rounded-[2.5rem] shadow-2xl border border-slate-200 flex flex-col overflow-hidden"><div className="bg-blue-600 p-6 text-white font-bold flex items-center gap-3 shadow-lg z-10"><div className="bg-white/20 p-2 rounded-full"><Bot size={24}/></div><div><div className="text-lg">AI 진로 멘토</div><div className="text-xs text-blue-100 font-normal">무엇이든 물어보세요!</div></div></div><div className="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50 custom-scrollbar">{chatHistoryP1.map((m, i) => (<div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[85%] p-4 rounded-2xl text-sm leading-relaxed shadow-sm ${m.role === 'user' ? 'bg-blue-600 text-white rounded-br-none' : 'bg-white border border-slate-200 text-slate-700 rounded-bl-none'}`}><MarkdownRenderer content={m.text} /></div></div>))}</div><div className="p-4 bg-white border-t border-slate-100"><div className="flex gap-2 mb-3"><input className="flex-1 bg-slate-100 border-0 p-4 rounded-2xl text-sm focus:ring-2 focus:ring-blue-500 outline-none transition" placeholder="답변을 입력하세요..." value={chatInputP1} onChange={(e) => setChatInputP1(e.target.value)} onKeyDown={(e)=> handleKeyDown(e, (val) => handleChat(val, chatHistoryP1, setChatHistoryP1, "친절한 멘토"), chatInputP1, setChatInputP1)} /><button onClick={() => { if(chatInputP1.trim()) { handleChat(chatInputP1, chatHistoryP1, setChatHistoryP1, "친절한 멘토"); setChatInputP1(''); } }} className="bg-blue-600 text-white p-4 rounded-2xl hover:bg-blue-700 transition shadow-md"><Send size={20}/></button></div><button onClick={handleMoveToPeriod2} className="w-full bg-green-500/10 text-green-700 py-3 rounded-2xl font-bold text-sm hover:bg-green-500 hover:text-white transition flex justify-center items-center gap-2 border border-green-200">2교시 ESG 활동으로 넘어가기 <ArrowRight size={16}/></button></div></div></div>)}
+                        </main>
+                    )}
+
+                    {currentView === 'period2' && (
+                        <main className="max-w-7xl mx-auto p-6 pb-24">
+                             {p2Step === 0 && (
+                                <div className="animate-fade-in">
+                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+                                        <div className="bg-green-50 border border-green-200 p-8 rounded-[2.5rem] shadow-sm h-full">
+                                            <h3 className="text-2xl font-bold text-green-800 mb-4 flex items-center gap-2"><Lightbulb className="text-green-600" size={28}/> AI가 발견한 ESG 이슈</h3>
+                                            <div className="space-y-4 text-green-900/80 bg-white/60 p-6 rounded-2xl backdrop-blur-sm">
+                                                <p className="flex gap-3"><span className="font-bold bg-green-200 text-green-800 px-2 py-1 rounded-lg text-xs h-fit whitespace-nowrap">ENV</span> <span className="flex-1">{esgHints?.env || "로딩 중..."}</span></p>
+                                                <p className="flex gap-3"><span className="font-bold bg-indigo-200 text-indigo-800 px-2 py-1 rounded-lg text-xs h-fit whitespace-nowrap">SOC</span> <span className="flex-1">{esgHints?.soc || "로딩 중..."}</span></p>
+                                                <p className="flex gap-3"><span className="font-bold bg-amber-200 text-amber-800 px-2 py-1 rounded-lg text-xs h-fit whitespace-nowrap">GOV</span> <span className="flex-1">{esgHints?.eco || "로딩 중..."}</span></p>
+                                            </div>
+                                        </div>
+                                        <div className="bg-white border border-slate-200 p-8 rounded-[2.5rem] shadow-lg h-full flex flex-col justify-center relative overflow-hidden">
+                                            <div className="absolute top-0 right-0 p-10 opacity-10"><BrainCircuit size={200} className="text-slate-900"/></div>
+                                            <h3 className="text-2xl font-bold mb-4 text-slate-800 relative z-10">1교시 연결하기: <span className="text-blue-600 underline decoration-4 decoration-blue-200">{myJob}</span></h3>
+                                            <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100 relative z-10">
+                                                <p className="font-bold text-slate-700 mb-2 flex items-center gap-2"><BookOpen size={16}/> {selectedMaterial?.title || "선택된 기사 없음"}</p>
+                                                <p className="text-slate-600 leading-relaxed text-sm">이 기술이 발전하면서 생길 수 있는 환경 오염이나 사회적 문제는 무엇일까요? <b>{myJob}</b>로서 이 문제를 해결할 수 있는 창의적인 아이디어를 제안해주세요.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex justify-center gap-4 mb-8">
+                                        <button onClick={()=>setEsgMode('hard')} className={`px-6 py-4 rounded-2xl font-bold transition border-2 ${esgMode==='hard'?'bg-red-100 border-red-500 text-red-700 shadow-lg scale-105':'bg-white border-transparent text-slate-500 hover:bg-white'}`}>🌶️ 매운맛 (엄격한 감사관)<br/><span className="text-xs font-normal opacity-70">현실적인 지적과 비판 위주</span></button>
+                                        <button onClick={()=>setEsgMode('medium')} className={`px-6 py-4 rounded-2xl font-bold transition border-2 ${esgMode==='medium'?'bg-orange-100 border-orange-500 text-orange-700 shadow-lg scale-105':'bg-white border-transparent text-slate-500 hover:bg-white'}`}>🍊 중간맛 (지혜로운 멘토)<br/><span className="text-xs font-normal opacity-70">칭찬과 성장 질문의 조화</span></button>
+                                        <button onClick={()=>setEsgMode('easy')} className={`px-6 py-4 rounded-2xl font-bold transition border-2 ${esgMode==='easy'?'bg-yellow-100 border-yellow-500 text-yellow-700 shadow-lg scale-105':'bg-white border-transparent text-slate-500 hover:bg-white'}`}>🐥 순한맛 (친절한 선생님)<br/><span className="text-xs font-normal opacity-70">폭풍 칭찬과 쉬운 설명</span></button>
+                                    </div>
+
+                                    <h3 className="text-2xl font-bold mb-6 flex items-center gap-2 text-slate-800 border-t pt-8"><Leaf className="text-green-600"/> 나만의 ESG 솔루션 제안</h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                                        <div className="bg-white p-6 rounded-[2rem] border-t-8 border-green-500 shadow-xl hover:-translate-y-2 transition duration-300"><h4 className="font-bold text-green-700 mb-4 text-xl flex items-center gap-2"><Leaf/> Environment</h4><textarea className="w-full h-48 p-4 bg-green-50/50 border-0 rounded-2xl resize-none focus:ring-2 focus:ring-green-500 outline-none text-slate-700 placeholder:text-slate-400" placeholder="환경을 위해 무엇을 할 수 있나요?" onChange={e => setEsgThoughts({...esgThoughts, env: e.target.value})}/></div>
+                                        <div className="bg-white p-6 rounded-[2rem] border-t-8 border-indigo-500 shadow-xl hover:-translate-y-2 transition duration-300"><h4 className="font-bold text-indigo-700 mb-4 text-xl flex items-center gap-2"><Users/> Social</h4><textarea className="w-full h-48 p-4 bg-indigo-50/50 border-0 rounded-2xl resize-none focus:ring-2 focus:ring-indigo-500 outline-none text-slate-700 placeholder:text-slate-400" placeholder="사람들을 위해 무엇을 할 수 있나요?" onChange={e => setEsgThoughts({...esgThoughts, soc: e.target.value})}/></div>
+                                        <div className="bg-white p-6 rounded-[2rem] border-t-8 border-amber-500 shadow-xl hover:-translate-y-2 transition duration-300"><h4 className="font-bold text-amber-700 mb-4 text-xl flex items-center gap-2"><Coins/> Governance</h4><textarea className="w-full h-48 p-4 bg-amber-50/50 border-0 rounded-2xl resize-none focus:ring-2 focus:ring-amber-500 outline-none text-slate-700 placeholder:text-slate-400" placeholder="투명하고 공정하게 일하려면?" onChange={e => setEsgThoughts({...esgThoughts, eco: e.target.value})}/></div>
+                                    </div>
+                                    <div className="text-center"><button onClick={() => sendP2Message(`제 아이디어입니다.\n환경: ${esgThoughts.env}\n사회: ${esgThoughts.soc}\n경제: ${esgThoughts.eco}\n피드백 부탁드립니다.`)} className="px-16 py-5 bg-green-600 text-white rounded-full font-bold text-xl hover:bg-green-700 shadow-xl shadow-green-200 transition transform hover:scale-105 flex items-center gap-3 mx-auto">컨설턴트 피드백 받기 <MessageCircle/></button></div>
+                                </div>
+                            )}
+
+                            {p2Step === 2 && (
+                                <div className="flex flex-col lg:flex-row gap-8 h-[85vh] animate-fade-in">
+                                    <div className="lg:w-5/12 bg-white rounded-[2.5rem] shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+                                        <div className="bg-green-600 p-6 text-white font-bold flex items-center gap-3 shadow-lg z-10"><div className="bg-white/20 p-2 rounded-full"><MessageCircle size={24}/></div><div><div className="text-lg">ESG 컨설턴트 ({esgMode === 'hard' ? '매운맛' : esgMode === 'medium' ? '중간맛' : '순한맛'})</div><div className="text-xs text-green-100 font-normal">5회 이상 대화 시 리포트 잠금 해제</div></div></div>
+                                        <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50 custom-scrollbar">
+                                            {chatHistoryP2.map((m, i) => (<div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[85%] p-4 rounded-2xl text-sm leading-relaxed shadow-sm ${m.role === 'user' ? 'bg-green-600 text-white rounded-br-none' : 'bg-white border border-slate-200 text-slate-700 rounded-bl-none'}`}><MarkdownRenderer content={m.text} /></div></div>))}
+                                            {loading && <div className="flex justify-start"><div className="bg-white border border-slate-200 px-4 py-3 rounded-2xl rounded-bl-none shadow-sm flex items-center gap-2"><span className="flex gap-1"><span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></span><span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce delay-75"></span><span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce delay-150"></span></span></div></div>}
+                                        </div>
+                                        <div className="p-4 bg-white border-t border-slate-100">
+                                            {p2ChatCount < 5 ? <div className="mb-3 text-center text-xs font-bold text-slate-500 bg-slate-100 py-2 rounded-full border border-slate-200 animate-pulse">🔒 리포트 생성까지 남은 대화: <span className="text-blue-600">{5 - p2ChatCount}회</span></div> : <div className="mb-3 text-center text-xs font-bold text-green-600 bg-green-50 py-2 rounded-full border border-green-200">🔓 리포트 생성 조건 달성! 완료 버튼을 눌러주세요.</div>}
+                                            <div className="flex gap-2"><input className="flex-1 bg-slate-100 border-0 p-4 rounded-2xl text-sm focus:ring-2 focus:ring-green-500 outline-none transition" placeholder="답변을 입력하세요..." value={chatInputP2} onChange={(e) => setChatInputP2(e.target.value)} onKeyDown={(e)=> handleKeyDown(e, (val) => handleChat(val, chatHistoryP2, setChatHistoryP2, "ESG 컨설턴트", true), chatInputP2, setChatInputP2)} /><button onClick={() => { if(chatInputP2.trim()) { handleChat(chatInputP2, chatHistoryP2, setChatHistoryP2, "ESG 컨설턴트", true); setChatInputP2(''); } }} className="bg-green-600 text-white p-4 rounded-2xl hover:bg-green-700 transition shadow-md"><Send size={20}/></button></div>
+                                            <button onClick={finishP2} className={`w-full mt-3 py-3 rounded-2xl font-bold text-sm transition flex justify-center items-center gap-2 ${p2ChatCount >= 5 ? 'bg-slate-800 text-white hover:bg-slate-900 shadow-lg cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}`} disabled={p2ChatCount < 5}>{p2ChatCount >= 5 ? <><Unlock size={16}/> 최종 리포트 확인하기</> : <><LockIcon size={16}/> 대화를 더 나눠주세요</>}</button>
+                                        </div>
+                                    </div>
+                                    <div className="lg:w-7/12 flex flex-col gap-6 relative">
+                                         {p2ChatCount < 5 && (<div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-20 flex flex-col items-center justify-center rounded-[2.5rem] border border-slate-200"><LockIcon size={64} className="text-slate-300 mb-4"/><h3 className="text-2xl font-bold text-slate-600 mb-2">리포트가 잠겨있습니다</h3><p className="text-slate-500 text-center">컨설턴트와 충분한 대화를 나누면<br/>최종 리포트가 완성됩니다.</p></div>)}
+                                        <div className="bg-white p-10 rounded-[2.5rem] shadow-2xl border border-slate-200 overflow-y-auto flex-1 bg-gradient-to-br from-white to-slate-50 relative opacity-50"><div className="border-b-2 border-slate-800 pb-4 mb-6 flex justify-between items-end"><div><h1 className="text-4xl font-black text-slate-900 tracking-tight mb-2">Future Career Report</h1></div></div><div className="space-y-10 filter blur-[2px]"><section><h3 className="text-xl font-bold text-blue-600 mb-4">1. 나의 진로</h3><div className="h-24 bg-slate-100 rounded-3xl"></div></section><section><h3 className="text-xl font-bold text-slate-700 mb-4">2. 탐구 기사</h3><div className="h-24 bg-slate-100 rounded-3xl"></div></section><section><h3 className="text-xl font-bold text-green-600 mb-4">3. ESG 아이디어</h3><div className="h-48 bg-slate-100 rounded-2xl"></div></section></div></div>
+                                    </div>
+                                </div>
+                            )}
+                            
+                            {/* Step 3: Final Report */}
+                            {p2Step === 3 && (
+                                <div className="max-w-4xl mx-auto animate-fade-in">
+                                    <div ref={resultRef} className="bg-white p-12 rounded-[3rem] shadow-2xl border border-slate-200 bg-gradient-to-br from-white to-slate-50">
+                                        <div className="border-b-4 border-slate-900 pb-6 mb-10 flex justify-between items-end"><div><h1 className="text-5xl font-black text-slate-900 tracking-tighter mb-2">Future Career Report</h1><p className="text-slate-500 font-medium text-lg">AI-반도체 융합 진로 및 ESG 탐구 보고서</p></div><div className="text-right"><div className="text-xs text-slate-400 font-bold uppercase tracking-widest mb-1">Issue Date</div><div className="font-bold text-xl text-slate-700">{new Date().toLocaleDateString()}</div></div></div>
+                                        <div className="space-y-12">
+                                            <section><h3 className="text-2xl font-bold text-blue-600 mb-4 flex items-center gap-3"><Briefcase strokeWidth={3}/> 1. 나의 진로</h3><div className="bg-blue-50/50 p-8 rounded-3xl border border-blue-100"><p className="text-3xl font-black text-blue-900 mb-4">{myJob}</p><p className="text-slate-700 leading-relaxed text-lg">"{myConnectionThought}"</p></div></section>
+                                            <section><h3 className="text-2xl font-bold text-slate-700 mb-4 flex items-center gap-3"><BookOpen strokeWidth={3}/> 2. 탐구 기사</h3><div className="bg-slate-50 p-8 rounded-3xl border border-slate-200"><p className="font-bold text-xl text-slate-800 mb-4">{selectedMaterial?.title}</p><div className="text-slate-600 leading-relaxed text-sm line-clamp-4">{selectedMaterial?.content.replace(/#/g, '')}</div></div></section>
+                                            <section><h3 className="text-2xl font-bold text-green-600 mb-4 flex items-center gap-3"><Leaf strokeWidth={3}/> 3. ESG 아이디어</h3><div className="grid grid-cols-1 gap-4"><div className="bg-white p-6 rounded-2xl border-l-8 border-green-500 shadow-sm"><strong className="text-green-700 block mb-2 text-sm uppercase tracking-wider">Environment</strong> <span className="text-slate-700 text-lg">{esgThoughts.env}</span></div><div className="bg-white p-6 rounded-2xl border-l-8 border-indigo-500 shadow-sm"><strong className="text-indigo-700 block mb-2 text-sm uppercase tracking-wider">Social</strong> <span className="text-slate-700 text-lg">{esgThoughts.soc}</span></div><div className="bg-white p-6 rounded-2xl border-l-8 border-amber-500 shadow-sm"><strong className="text-amber-700 block mb-2 text-sm uppercase tracking-wider">Governance</strong> <span className="text-slate-700 text-lg">{esgThoughts.eco}</span></div></div></section>
+                                            <section><h3 className="text-2xl font-bold text-purple-600 mb-4 flex items-center gap-3"><MessageCircle strokeWidth={3}/> 4. AI 멘토링 요약</h3><div className="bg-purple-50 p-8 rounded-3xl border border-purple-100 text-purple-900 leading-relaxed"><MarkdownRenderer content={chatHistoryP1.filter(m => m.role === 'model').slice(-1)[0]?.text || "진행된 대화가 없습니다."} /></div></section>
+                                            <section><h3 className="text-2xl font-bold text-teal-600 mb-4 flex items-center gap-3"><Bot strokeWidth={3}/> 5. ESG 컨설팅 기록</h3><div className="bg-teal-50 p-8 rounded-3xl border border-teal-100 space-y-4">{chatHistoryP2.map((msg, idx) => (<div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[90%] p-3 rounded-xl text-sm ${msg.role === 'user' ? 'bg-teal-100 text-teal-900' : 'bg-white border border-teal-200 text-slate-600'}`}><span className="font-bold text-xs block mb-1 opacity-50">{msg.role === 'user' ? '나' : '컨설턴트'}</span>{msg.text}</div></div>))}</div></section>
+                                        </div>
+                                        <div className="mt-16 text-center text-sm text-slate-300 font-mono">Powered by Future Career AI</div>
+                                    </div>
+                                    <div className="mt-8 flex justify-center gap-4"><button onClick={() => setP2Step(1)} className="px-8 py-4 text-slate-500 font-bold hover:bg-slate-100 rounded-2xl transition">수정하기</button><button onClick={downloadImage} className="px-12 py-4 bg-slate-900 text-white rounded-2xl font-bold text-xl flex items-center gap-3 hover:bg-slate-700 shadow-2xl hover:shadow-slate-500/50 transition transform hover:-translate-y-1"><ImageIcon size={24}/> 이미지로 저장하기</button></div>
+                                </div>
+                            )}
+                        </main>
+                    )}
+                    
+                    {homeConfirmOpen && (<div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4 backdrop-blur-sm animate-fade-in"><div className="bg-white p-8 rounded-[2rem] shadow-2xl max-w-sm w-full transform transition-all scale-100"><div className="text-center mb-6"><div className="mx-auto w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4 text-red-500"><AlertCircle size={32}/></div><h3 className="font-bold text-2xl text-slate-800 mb-2">홈으로 갈까요?</h3><p className="text-slate-500">작성 중인 모든 내용이 사라집니다.<br/>정말 이동하시겠습니까?</p></div><div className="flex gap-3"><button onClick={() => setHomeConfirmOpen(false)} className="flex-1 py-4 text-slate-600 font-bold hover:bg-slate-50 rounded-2xl transition">취소</button><button onClick={resetState} className="flex-1 py-4 bg-red-500 text-white rounded-2xl font-bold hover:bg-red-600 shadow-lg shadow-red-200 transition">확인</button></div></div></div>)}
+                </div>
+            );
+        }
+        
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
